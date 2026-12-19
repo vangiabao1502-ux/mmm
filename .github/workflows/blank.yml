@@ -1,0 +1,48 @@
+name: Windows Cloud PC Tailscale
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Check System Specs (RAM & CPU)
+        run: |
+          systeminfo | findstr /C:"Total Physical Memory"
+          wmic cpu get name, numberofcores
+
+      - name: Enable Remote Desktop (RDP)
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -value 1
+
+      - name: Set Password for runneradmin
+        run: |
+          net user runneradmin "${{ secrets.RDP_PASSWORD }}"
+
+      - name: Install and Connect Tailscale
+        run: |
+          Invoke-WebRequest -Uri "https://tailscale.com" -OutFile "tailscale.msi"
+          Start-Process msiexec.exe -Wait -ArgumentList '/I tailscale.msi /quiet'
+          $env:Path += ";C:\Program Files\Tailscale"
+          tailscale up --authkey=${{ secrets.TAILSCALE_AUTHKEY }} --hostname=github-cloudpc --unattended
+
+      - name: Get Tailscale IP
+        run: |
+          $env:Path += ";C:\Program Files\Tailscale"
+          Start-Sleep -Seconds 5
+          Write-Host "=========================================="
+          Write-Host "Tailscale IP Address:"
+          tailscale ip -4
+          Write-Host "Username: runneradmin"
+          Write-Host "=========================================="
+
+      - name: Keep Alive (6 Hours)
+        run: |
+          while ($true) {
+            Start-Sleep -Seconds 60
+          }
