@@ -12,7 +12,7 @@ jobs:
       - name: Check System Specs (RAM & CPU)
         run: |
           systeminfo | findstr /C:"Total Physical Memory"
-          wmic cpu get name, numberofcores
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores
 
       - name: Enable Remote Desktop (RDP)
         run: |
@@ -26,8 +26,7 @@ jobs:
 
       - name: Install and Connect Tailscale
         run: |
-          Invoke-WebRequest -Uri "https://tailscale.com" -OutFile "tailscale.msi"
-          Start-Process msiexec.exe -Wait -ArgumentList '/I tailscale.msi /quiet'
+          winget install --id Tailscale.Tailscale -e --accept-package-agreements --accept-source-agreements
           $env:Path += ";C:\Program Files\Tailscale"
           tailscale up --authkey=${{ secrets.TAILSCALE_AUTHKEY }} --hostname=github-cloudpc --unattended
 
