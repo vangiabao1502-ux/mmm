@@ -13,9 +13,7 @@ jobs:
         run: |
           winget install --id Tailscale.Tailscale -e --accept-package-agreements --accept-source-agreements
           
-          $release = Invoke-RestMethod -Uri "https://github.com"
-          $asset = $release.assets | Where-Object { $_.name -match "x86_64\.exe$" } | Select-Object -First 1
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "rustdesk.exe"
+          Invoke-WebRequest -Uri "https://github.com" -OutFile "rustdesk.exe"
           Start-Process -FilePath ".\rustdesk.exe" -ArgumentList "--silent-install" -Wait
           Start-Sleep -Seconds 15
 
@@ -51,3 +49,4 @@ jobs:
           while ($true) {
             Start-Sleep -Seconds 60
           }
+
