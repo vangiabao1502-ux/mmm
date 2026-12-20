@@ -12,7 +12,12 @@ jobs:
       - name: Install Tailscale & RustDesk
         run: |
           winget install --id Tailscale.Tailscale -e --accept-package-agreements --accept-source-agreements
-          winget install --id RustDesk.RustDesk -e --accept-package-agreements --accept-source-agreements
+          
+          $release = Invoke-RestMethod -Uri "https://github.com"
+          $asset = $release.assets | Where-Object { $_.name -match "x86_64\.exe$" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "rustdesk.exe"
+          Start-Process -FilePath ".\rustdesk.exe" -ArgumentList "--silent-install" -Wait
+          Start-Sleep -Seconds 15
 
       - name: Connect Tailscale
         run: |
@@ -25,9 +30,6 @@ jobs:
           New-NetFirewallRule -DisplayName "Allow RustDesk UDP" -Direction Inbound -LocalPort 21116 -Protocol UDP -Action Allow
           
           $rustdeskExe = "C:\Program Files\RustDesk\rustdesk.exe"
-          Start-Process -FilePath $rustdeskExe -ArgumentList "--install-service" -Wait
-          Start-Sleep -Seconds 5
-          
           & $rustdeskExe --password "${{ secrets.RDP_PASSWORD }}"
           Start-Process -FilePath $rustdeskExe
 
